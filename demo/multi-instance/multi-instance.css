@@ -1,0 +1,253 @@
+/* Multi-Instance Terminal Controller Styles */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #0d0d1a;
+  color: #e0e0e0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Control Bar --- */
+
+#control-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: #161625;
+  border-bottom: 1px solid #2a2a40;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.control-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #8080ff;
+  margin-right: 8px;
+}
+
+.control-label {
+  font-size: 12px;
+  color: #888;
+}
+
+.status-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #1a1a30;
+  color: #6a6;
+  border: 1px solid #2a2a40;
+}
+
+/* --- Buttons --- */
+
+button {
+  padding: 4px 12px;
+  font-size: 12px;
+  border: 1px solid #3a3a55;
+  border-radius: 4px;
+  background: #1e1e30;
+  color: #c0c0e0;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+button:hover {
+  background: #2a2a45;
+  border-color: #5050aa;
+}
+
+button.active {
+  background: #3030aa;
+  border-color: #5050ff;
+  color: #fff;
+}
+
+/* --- Inputs --- */
+
+input[type="text"],
+input[type="number"],
+select {
+  padding: 4px 8px;
+  font-size: 12px;
+  border: 1px solid #3a3a55;
+  border-radius: 4px;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  outline: none;
+}
+
+input[type="text"]:focus,
+select:focus {
+  border-color: #5050aa;
+}
+
+#broadcast-input {
+  width: 300px;
+}
+
+/* --- Focus controls --- */
+
+#focus-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 6px;
+  background: #131320;
+  border-bottom: 1px solid #2a2a40;
+  flex-shrink: 0;
+}
+
+#focus-label {
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 200px;
+  text-align: center;
+}
+
+/* --- Interleave controls --- */
+
+#interleave-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 16px;
+  background: #131320;
+  border-bottom: 1px solid #2a2a40;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+#interleave-controls label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #aaa;
+}
+
+/* --- Terminal Container --- */
+
+#terminal-container {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* --- Grid Container --- */
+
+.tm-grid-container {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+
+/* --- Individual Instance --- */
+
+.tm-instance {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #222238;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.tm-instance:hover {
+  border-color: #4040aa;
+}
+
+.tm-instance.tm-focused {
+  width: 100% !important;
+  height: 100% !important;
+  border-color: #5050ff;
+}
+
+.tm-instance-label {
+  font-size: 10px;
+  padding: 2px 6px;
+  background: #1a1a2e;
+  color: #7070cc;
+  font-family: monospace;
+  border-bottom: 1px solid #222238;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tm-instance-terminal {
+  flex: 1;
+  overflow: hidden;
+}
+
+.tm-instance-status {
+  font-size: 9px;
+  padding: 1px 6px;
+  background: #1a1a2e;
+  border-top: 1px solid #222238;
+  flex-shrink: 0;
+}
+
+.tm-status-connected {
+  color: #5a5;
+}
+
+.tm-status-connecting {
+  color: #aa5;
+}
+
+.tm-status-disconnected {
+  color: #888;
+}
+
+.tm-status-error {
+  color: #a55;
+}
+
+/* --- Interleave Terminal --- */
+
+.tm-interleave-container {
+  width: 100%;
+  height: 100%;
+}
+
+.tm-interleave-terminal {
+  width: 100%;
+  height: 100%;
+}
+
+/* --- Scrollbar inside grid --- */
+
+.tm-grid-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.tm-grid-container::-webkit-scrollbar-track {
+  background: #0d0d1a;
+}
+
+.tm-grid-container::-webkit-scrollbar-thumb {
+  background: #3a3a55;
+  border-radius: 4px;
+}

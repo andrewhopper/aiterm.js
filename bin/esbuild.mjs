@@ -13,6 +13,8 @@ const config = {
   isWatch: argv.includes('--watch'),
   isDemoClient: argv.includes('--demo-client'),
   isDemoServer: argv.includes('--demo-server'),
+  isDemoMultiClient: argv.includes('--demo-multi-client'),
+  isDemoMultiServer: argv.includes('--demo-multi-server'),
   isHeadless: argv.includes('--headless'),
   addon: argv.find(e => e.startsWith('--addon='))?.replace(/^--addon=/, ''),
 };
@@ -154,6 +156,31 @@ if (config.addon) {
       //       instead of the .mjs file which seems to resolve the issue.
       "@xterm/addon-ligatures": "./addons/addon-ligatures/out-esbuild/LigaturesAddon",
     }
+  }
+  skipOut = true;
+  skipOutTest = true;
+} else if (config.isDemoMultiClient) {
+  bundleConfig = {
+    ...bundleConfig,
+    sourcemap: false,
+    entryPoints: [`demo/multi-instance/client.ts`],
+    outfile: 'demo/dist/multi-instance-bundle.js',
+    external: ['util', 'os', 'fs', 'path', 'stream', 'Terminal'],
+    alias: {
+      "@xterm/xterm": ".",
+      "@xterm/addon-fit": "./addons/addon-fit/lib/addon-fit.mjs",
+    }
+  }
+  skipOut = true;
+  skipOutTest = true;
+} else if (config.isDemoMultiServer) {
+  bundleConfig = {
+    ...bundleConfig,
+    entryPoints: [`demo/multi-instance/server.ts`],
+    outfile: 'demo/dist/multi-instance-server-bundle.js',
+    format: 'cjs',
+    platform: 'node',
+    external: ['node-pty'],
   }
   skipOut = true;
   skipOutTest = true;

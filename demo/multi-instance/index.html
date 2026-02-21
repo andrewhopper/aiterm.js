@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+  <head>
+    <title>xterm.js - Multi-Instance Controller</title>
+    <link rel="shortcut icon" type="image/png" href="/logo.png">
+    <link rel="stylesheet" href="/xterm.css" />
+    <link rel="stylesheet" href="/multi-instance.css" />
+  </head>
+  <body>
+    <!-- Top control bar -->
+    <div id="control-bar">
+      <div class="control-section">
+        <span class="control-title">Multi-Instance Terminal</span>
+        <span id="status" class="status-badge">Loading...</span>
+      </div>
+
+      <div class="control-section">
+        <span class="control-label">View:</span>
+        <button class="view-mode-btn active" data-mode="grid">Grid</button>
+        <button class="view-mode-btn" data-mode="focus">Focus</button>
+        <button class="view-mode-btn" data-mode="interleave">Interleave</button>
+      </div>
+
+      <div class="control-section">
+        <span class="control-label">Broadcast:</span>
+        <input id="broadcast-input" type="text" placeholder="Command to all instances..." spellcheck="false" />
+        <button id="broadcast-send">Send</button>
+      </div>
+    </div>
+
+    <!-- Focus mode navigation -->
+    <div id="focus-controls" style="display: none;">
+      <button id="focus-prev">&larr; Prev</button>
+      <span id="focus-label">-</span>
+      <button id="focus-next">Next &rarr;</button>
+    </div>
+
+    <!-- Interleave mode controls -->
+    <div id="interleave-controls" style="display: none;">
+      <label>
+        Mode:
+        <select id="interleave-mode">
+          <option value="chronological">Chronological</option>
+          <option value="round-robin">Round Robin</option>
+          <option value="filtered">Filtered</option>
+        </select>
+      </label>
+      <label>
+        <input id="interleave-labels" type="checkbox" checked /> Labels
+      </label>
+      <label>
+        <input id="interleave-colors" type="checkbox" checked /> Colors
+      </label>
+      <label>
+        Lines/rotation:
+        <input id="interleave-lines" type="number" value="5" min="1" max="100" style="width: 50px" />
+      </label>
+      <label>
+        Filter IDs:
+        <input id="interleave-filter" type="text" placeholder="claude-001,codex-003" style="width: 200px" />
+      </label>
+    </div>
+
+    <!-- Terminal container (TerminalManager renders here) -->
+    <div id="terminal-container"></div>
+
+    <script src="dist/multi-instance-bundle.js" defer></script>
+  </body>
+</html>
