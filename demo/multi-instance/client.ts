@@ -77,20 +77,23 @@ async function fetchInstances(): Promise<ContainerEndpoint[]> {
 
 // --- Control panel wiring ---
 
+/** Sync the view mode button highlight and mode-specific control panels. */
+function activateViewButton(mode: ViewMode): void {
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.view-mode-btn');
+  buttons.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.getElementById('interleave-controls')!.style.display =
+    mode === 'interleave' ? 'flex' : 'none';
+  document.getElementById('focus-controls')!.style.display =
+    mode === 'focus' ? 'flex' : 'none';
+}
+
 function setupViewModeControls(): void {
   const buttons = document.querySelectorAll<HTMLButtonElement>('.view-mode-btn');
   buttons.forEach(btn => {
     btn.addEventListener('click', () => {
       const mode = btn.dataset.mode as ViewMode;
       manager.setViewMode(mode);
-      buttons.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      // Show/hide mode-specific controls
-      document.getElementById('interleave-controls')!.style.display =
-        mode === 'interleave' ? 'flex' : 'none';
-      document.getElementById('focus-controls')!.style.display =
-        mode === 'focus' ? 'flex' : 'none';
+      activateViewButton(mode);
     });
   });
 }
@@ -146,26 +149,102 @@ function setupInterleaveControls(): void {
 function setupInstanceNavigator(): void {
   const prevBtn = document.getElementById('focus-prev') as HTMLButtonElement;
   const nextBtn = document.getElementById('focus-next') as HTMLButtonElement;
-  const label = document.getElementById('focus-label')!;
-  let focusIndex = 0;
+  const focusLabel = document.getElementById('focus-label')!;
 
-  function updateFocus(): void {
-    if (allEndpoints.length === 0) return;
-    focusIndex = ((focusIndex % allEndpoints.length) + allEndpoints.length) % allEndpoints.length;
-    const ep = allEndpoints[focusIndex];
-    manager.focusInstance(ep.id);
-    label.textContent = `${ep.label} (${focusIndex + 1}/${allEndpoints.length})`;
+  function updateFocusLabel(): void {
+    const id = manager.getSelectedId();
+    if (!id) return;
+    const ep = allEndpoints.find(e => e.id === id);
+    if (!ep) return;
+    focusLabel.textContent = `${ep.label} (${manager.selectedIndex + 1}/${allEndpoints.length})`;
   }
 
-  prevBtn.addEventListener('click', () => { focusIndex--; updateFocus(); });
-  nextBtn.addEventListener('click', () => { focusIndex++; updateFocus(); });
+  prevBtn.addEventListener('click', () => {
+    manager.moveSelection(-1);
+    manager.openSelected();
+    updateFocusLabel();
+  });
+  nextBtn.addEventListener('click', () => {
+    manager.moveSelection(1);
+    manager.openSelected();
+    updateFocusLabel();
+  });
 
-  // Keyboard shortcuts: left/right arrows when in focus mode
+  // Update label whenever focus changes
+  manager.on('instance:select', updateFocusLabel);
+
+  /**
+   * Keyboard navigation:
+   *
+   * Grid mode:
+   *   Arrow keys  - move selection cursor (2D grid-aware)
+   *   Enter       - open selected instance in focus mode
+   *
+   * Focus mode:
+   *   Left/Right  - prev/next instance (stays in focus mode)
+   *   Escape      - return to grid view
+   */
   document.addEventListener('keydown', (e) => {
-    if (manager.viewMode !== 'focus') return;
+    // Don't capture when typing in an input
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-    if (e.key === 'ArrowLeft') { focusIndex--; updateFocus(); }
-    if (e.key === 'ArrowRight') { focusIndex++; updateFocus(); }
+
+    const mode = manager.viewMode;
+
+    if (mode === 'grid') {
+      const cols = manager.gridColumns;
+      switch (e.key) {
+        case 'ArrowUp':
+          e.preventDefault();
+          manager.moveSelection(-cols);
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          manager.moveSelection(cols);
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          manager.moveSelection(-1);
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          manager.moveSelection(1);
+          break;
+        case 'Enter':
+          e.preventDefault();
+          manager.openSelected();
+          updateFocusLabel();
+          // Activate the focus view button in the control bar
+          activateViewButton('focus');
+          break;
+      }
+    } else if (mode === 'focus') {
+      switch (e.key) {
+        case 'ArrowLeft':
+          e.preventDefault();
+          manager.moveSelection(-1);
+          manager.openSelected();
+          updateFocusLabel();
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          manager.moveSelection(1);
+          manager.openSelected();
+          updateFocusLabel();
+          break;
+        case 'Escape':
+          e.preventDefault();
+          manager.returnToGrid();
+          updateFocusLabel();
+          activateViewButton('grid');
+          break;
+      }
+    } else if (mode === 'interleave') {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        manager.setViewMode('grid');
+        activateViewButton('grid');
+      }
+    }
   });
 }
 

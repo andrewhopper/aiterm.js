@@ -57,9 +57,13 @@ export class TerminalManager {
   private _interleaverElement: HTMLDivElement | null = null;
   private _viewMode: ViewMode = 'grid';
   private _focusedId: string | null = null;
+  private _selectedIndex = 0;
+  private _gridColumns = 2;
   private _events: Map<string, EventCallback[]> = new Map();
   private _gridContainer: HTMLDivElement;
   private _interleaveContainer: HTMLDivElement;
+  /** Ordered list of instance IDs matching DOM order in the grid. */
+  private _instanceOrder: string[] = [];
 
   constructor(options: TerminalManagerOptions) {
     this._options = options;
@@ -311,6 +315,72 @@ export class TerminalManager {
     this._emit('instance:focus', id);
   }
 
+  /** Get the currently selected instance index (for grid keyboard nav). */
+  get selectedIndex(): number {
+    return this._selectedIndex;
+  }
+
+  /** Get the ID of the currently selected instance. */
+  getSelectedId(): string | null {
+    return this._instanceOrder[this._selectedIndex] ?? null;
+  }
+
+  /** Number of columns in the current grid layout. */
+  get gridColumns(): number {
+    return this._gridColumns;
+  }
+
+  /**
+   * Move the grid selection cursor by a delta.
+   * Handles wrapping and 2D grid movement.
+   */
+  moveSelection(delta: number): void {
+    const n = this._instanceOrder.length;
+    if (n === 0) return;
+    // Remove old highlight
+    this._setSelectedHighlight(false);
+    this._selectedIndex = ((this._selectedIndex + delta) % n + n) % n;
+    this._setSelectedHighlight(true);
+    this._scrollSelectedIntoView();
+    this._emit('instance:select', this.getSelectedId());
+  }
+
+  /** Jump selection to a specific index. */
+  selectIndex(index: number): void {
+    const n = this._instanceOrder.length;
+    if (n === 0) return;
+    this._setSelectedHighlight(false);
+    this._selectedIndex = ((index % n) + n) % n;
+    this._setSelectedHighlight(true);
+    this._scrollSelectedIntoView();
+    this._emit('instance:select', this.getSelectedId());
+  }
+
+  /**
+   * Open the currently selected instance in focus mode.
+   * Enter from grid → focus pane for that instance.
+   */
+  openSelected(): void {
+    const id = this.getSelectedId();
+    if (!id) return;
+    this._focusedId = id;
+    this.setViewMode('focus');
+  }
+
+  /**
+   * Return from focus mode back to grid, preserving the selection
+   * cursor on the instance that was focused.
+   */
+  returnToGrid(): void {
+    if (this._focusedId) {
+      const idx = this._instanceOrder.indexOf(this._focusedId);
+      if (idx >= 0) this._selectedIndex = idx;
+    }
+    this.setViewMode('grid');
+    this._setSelectedHighlight(true);
+    this._scrollSelectedIntoView();
+  }
+
   /** Fit all visible terminals to their containers. */
   fitAll(): void {
     for (const entry of this._instances.values()) {
@@ -496,6 +566,9 @@ export class TerminalManager {
     const n = this._instances.size;
     if (n === 0) return;
 
+    // Rebuild ordered list of IDs
+    this._instanceOrder = Array.from(this._instances.keys());
+
     // Compute a reasonable number of columns
     let cols: number;
     if (n <= 4) cols = 2;
@@ -504,6 +577,7 @@ export class TerminalManager {
     else if (n <= 36) cols = 6;
     else if (n <= 64) cols = 8;
     else cols = 10;
+    this._gridColumns = cols;
 
     this._gridContainer.style.display = 'flex';
     this._gridContainer.style.flexWrap = 'wrap';
@@ -513,7 +587,31 @@ export class TerminalManager {
       entry.element.style.height = `${(100 / Math.ceil(n / cols)).toFixed(2)}%`;
     }
 
+    // Clamp selection and apply highlight
+    if (this._selectedIndex >= n) this._selectedIndex = n - 1;
+    this._setSelectedHighlight(true);
+
     requestAnimationFrame(() => this.fitAll());
+  }
+
+  private _setSelectedHighlight(on: boolean): void {
+    const id = this._instanceOrder[this._selectedIndex];
+    if (!id) return;
+    const entry = this._instances.get(id);
+    if (!entry) return;
+    if (on) {
+      entry.element.classList.add('tm-selected');
+    } else {
+      entry.element.classList.remove('tm-selected');
+    }
+  }
+
+  private _scrollSelectedIntoView(): void {
+    const id = this._instanceOrder[this._selectedIndex];
+    if (!id) return;
+    const entry = this._instances.get(id);
+    if (!entry) return;
+    entry.element.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   private _emit(event: string, ...args: any[]): void {
